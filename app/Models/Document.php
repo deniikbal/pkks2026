@@ -31,6 +31,20 @@ class Document extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $model) {
+            // Jika user memilih file upload, hapus link
+            if ($model->file && !empty($model->file)) {
+                $model->link = null;
+            }
+            // Jika user memilih link, hapus file
+            elseif ($model->link && !empty($model->link)) {
+                $model->file = null;
+            }
+        });
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
@@ -39,7 +53,8 @@ class Document extends Model
     public function getFileUrlAttribute(): ?string
     {
         if ($this->file) {
-            return Storage::url($this->file);
+            // Use dedicated PDF endpoint for proper serving
+            return route('documents.pdf', $this);
         }
 
         return null;
@@ -47,7 +62,15 @@ class Document extends Model
 
     public function getPdfSourceAttribute(): ?string
     {
-        return $this->link ?: $this->file_url;
+        if ($this->link) {
+            return $this->link;
+        }
+
+        if ($this->file) {
+            return $this->file_url;
+        }
+
+        return null;
     }
 
     public function hasFile(): bool

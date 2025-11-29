@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Radio;
 use Filament\Schemas\Schema;
 
 class DocumentForm
@@ -48,8 +49,20 @@ class DocumentForm
 
                 Section::make('PDF Source')
                     ->columnSpan('full')
-                    ->description('Upload a PDF file OR provide an external link (not both)')
+                    ->description('Choose to upload a PDF file OR provide an external link')
                     ->schema([
+                        Radio::make('pdf_source_type')
+                            ->label('PDF Source Type')
+                            ->options([
+                                'file' => 'Upload PDF File',
+                                'link' => 'External PDF Link',
+                            ])
+                            ->inline()
+                            ->default('file')
+                            ->live()
+                            ->required()
+                            ->columnSpan('full'),
+
                         FileUpload::make('file')
                             ->label('Upload PDF File')
                             ->disk('public')
@@ -57,13 +70,17 @@ class DocumentForm
                             ->acceptedFileTypes(['application/pdf'])
                             ->maxSize(51200)
                             ->helperText('Maximum file size: 50MB')
+                            ->visible(fn($get) => $get('pdf_source_type') === 'file')
+                            ->required(fn($get) => $get('pdf_source_type') === 'file')
                             ->columnSpan('full'),
 
                         TextInput::make('link')
                             ->label('External PDF Link')
                             ->url()
                             ->maxLength(255)
-                            ->helperText('Alternative: provide a URL to an external PDF')
+                            ->helperText('Provide a URL to an external PDF')
+                            ->visible(fn($get) => $get('pdf_source_type') === 'link')
+                            ->required(fn($get) => $get('pdf_source_type') === 'link')
                             ->columnSpan('full'),
                     ])->columns(1),
 

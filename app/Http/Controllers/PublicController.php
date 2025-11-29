@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Document;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PublicController extends Controller
 {
@@ -49,5 +51,41 @@ class PublicController extends Controller
         }
 
         return view('document', compact('document'));
+    }
+
+    /**
+     * Serve PDF file from storage with proper headers
+     */
+    public function serveDocumentPdf(Document $document)
+    {
+        if (! $document->is_active) {
+            abort(404);
+        }
+
+        if (! $document->hasFile()) {
+            // Jika menggunakan link eksternal, redirect ke sana
+            if ($document->hasLink()) {
+                return redirect($document->link);
+            }
+            abort(404, 'No PDF file available');
+        }
+
+        // Get file from storage
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists($document->file)) {
+            abort(404, 'File not found');
+        }
+
+        // Return file with proper headers untuk PDF viewer
+        $content = $disk->get($document->file);
+
+        return response($content, 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'inline; filename="' . basename($document->file) . '"')
+            ->header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0')
+            ->header('Access-Control-Allow-Origin', '*');
     }
 }
